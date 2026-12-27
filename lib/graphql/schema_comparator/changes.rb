@@ -493,16 +493,24 @@ module GraphQL
         end
 
         def message
-          if old_argument.default_value?
-            "Default value for argument `#{new_argument.graphql_name}` on field `#{field.path}` changed"\
-              " from `#{old_argument.default_value}` to `#{new_argument.default_value}`"
+          argument = "argument `#{new_argument.graphql_name}` on field `#{field.path}`"
+          if !old_argument.default_value?
+            "Default value `#{format_default(new_argument)}` was added to #{argument}"
+          elsif !new_argument.default_value?
+            "Default value `#{format_default(old_argument)}` was removed from #{argument}"
           else
-            "Default value `#{new_argument.default_value}` was added to argument `#{new_argument.graphql_name}` on field `#{field.path}`"
+            "Default value for #{argument} changed from `#{format_default(old_argument)}` to `#{format_default(new_argument)}`"
           end
         end
 
         def path
           old_argument.path
+        end
+
+        private
+
+        def format_default(argument)
+          argument.default_value.nil? ? "null" : argument.default_value
         end
       end
 
