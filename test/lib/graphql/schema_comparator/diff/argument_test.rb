@@ -9,6 +9,26 @@ class GraphQL::SchemaComparator::Diff::ArgumentTest < Minitest::Test
 
   Field = Type.fields["a"]
 
+  def test_null_argument_default_added_and_removed
+    absent = Field.argument(:foo, "Boolean", required: false)
+    explicit_null = Field.argument(:foo, "Boolean", required: false, default_value: nil)
+
+    added = GraphQL::SchemaComparator::Diff::Argument.new(Type, Field, absent, explicit_null)
+    removed = GraphQL::SchemaComparator::Diff::Argument.new(Type, Field, explicit_null, absent)
+
+    assert_equal ["Default value `null` was added to argument `foo` on field `Query.a`"], added.diff.map(&:message)
+    assert_equal ["Default value `null` was removed from argument `foo` on field `Query.a`"], removed.diff.map(&:message)
+  end
+
+  def test_argument_default_changed_from_false_to_null
+    old_arg = Field.argument(:foo, "Boolean", required: false, default_value: false)
+    new_arg = Field.argument(:foo, "Boolean", required: false, default_value: nil)
+
+    differ = GraphQL::SchemaComparator::Diff::Argument.new(Type, Field, old_arg, new_arg)
+    expected = "Default value for argument `foo` on field `Query.a` changed from `false` to `null`"
+    assert_equal [expected], differ.diff.map(&:message)
+  end
+
   def test_diff_input_field_type_change
     old_input_field = Field.argument(:foo, "String", required: false)
     new_input_field = Field.argument(:foo, "Boolean", required: false)
